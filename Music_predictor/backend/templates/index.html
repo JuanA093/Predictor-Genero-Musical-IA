@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🎶 Uninpahu Genre Predictor</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      html, body {
+        height: 100%;
+      }
+
+      /* Animación del fondo */
+      @keyframes gradientFlow {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+      }
+
+      /* Efecto de brillo en el título */
+      @keyframes glow {
+        0%, 100% { text-shadow: 0 0 10px #ffd580, 0 0 20px #ff9d00; }
+        50% { text-shadow: 0 0 25px #ffb300, 0 0 50px #ff6600; }
+      }
+
+      body {
+        background: linear-gradient(270deg, #ff6b00, #ff005c, #ff9100);
+        background-size: 400% 400%;
+        animation: gradientFlow 12s ease infinite;
+      }
+    </style>
+  </head>
+
+  <body class="h-screen flex flex-col items-center justify-center text-white font-sans select-none">
+    <main class="flex flex-col items-center space-y-8 w-full px-6 max-w-2xl text-center">
+      <!-- Logo -->
+      <img 
+        src="{{ url_for('static', filename='imagenes/Uninpahu.logo.png') }}"
+        style="clip-path: inset(38% 15% 40% 16%);" 
+        alt="Logo Uninpahu"
+        class="w-56 mb-1 drop-shadow-[0_0_15px_rgba(255,255,255,0.4)]"
+      />
+
+      <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight" style="animation: glow 3s infinite;">
+        🎵 Uninpahu Genre Music Predictor
+      </h1>
+      <p class="text-lg text-orange-100 max-w-md">
+        Sube tu archivo MP3 y deja que la IA adivine su alma musical.
+      </p>
+
+      <!-- Panel principal -->
+      <section class="bg-white/10 backdrop-blur-xl p-8 rounded-2xl shadow-[0_0_30px_rgba(255,255,255,0.2)] w-full flex flex-col items-center space-y-6 border border-orange-300/40">
+        <div class="flex flex-col items-center">
+          <label class="cursor-pointer text-sm text-orange-200 mb-2">Selecciona un archivo MP3</label>
+          <input
+            type="file"
+            id="audioFile"
+            accept=".mp3"
+            class="text-sm text-orange-100 file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-orange-500 file:text-white hover:file:bg-orange-400 transition-all"
+          />
+        </div>
+
+        <button id="predictBtn" class="bg-orange-500 hover:bg-orange-400 active:scale-95 transition-all px-6 py-3 rounded-xl text-white font-semibold shadow-lg hover:shadow-[0_0_15px_rgba(255,150,50,0.5)]">
+          Predecir 🎧
+        </button>
+      </section>
+
+      <!-- Panel de resultados -->
+      <section class="bg-white/10 backdrop-blur-lg p-6 rounded-2xl shadow-[0_0_20px_rgba(255,255,255,0.1)] w-full flex flex-col items-center space-y-3 border border-orange-300/40">
+        <h2 class="text-xl font-bold text-orange-200">Resultado del Análisis</h2>
+        <p id="resultado" class="text-lg text-white font-semibold">Esperando análisis...</p>
+      </section>
+    </main>
+
+    <script>
+      const boton = document.getElementById('predictBtn');
+      const fileInput = document.getElementById('audioFile');
+      const resultado = document.getElementById('resultado');
+
+      boton.addEventListener('click', async () => {
+        const file = fileInput.files[0];
+        if (!file) {
+          resultado.textContent = "⚠️ Por favor selecciona un archivo MP3.";
+          return;
+        }
+
+        // Estado de análisis
+        resultado.textContent = "Analizando... 🎧";
+        boton.disabled = true;
+        boton.textContent = "Analizando...";
+        boton.classList.add("opacity-70", "cursor-not-allowed");
+
+        const formData = new FormData();
+        formData.append("file", file);
+
+        try {
+          const response = await fetch("/predict", {
+            method: "POST",
+            body: formData,
+          });
+
+          const data = await response.json();
+
+          if (response.ok && data.resultados) {
+            const resultados = data.resultados;
+            resultado.innerHTML = `
+              🎶 <b>Género más probable:</b> ${resultados[0].genero} <br>
+              <span class="text-sm text-orange-200">
+                ${resultados.map(d => `${d.genero}: ${(d.probabilidad * 100).toFixed(2)}%`).join(" • ")}
+              </span>
+            `;
+          } else {
+            resultado.textContent = "❌ Error en la predicción: " + (data.error || "desconocido");
+          }
+        } catch (error) {
+          resultado.textContent = "🚫 Error de conexión con el servidor.";
+          console.error(error);
+        }
+
+        boton.disabled = false;
+        boton.textContent = "Predecir 🎧";
+        boton.classList.remove("opacity-70", "cursor-not-allowed");
+      });
+    </script>
+  </body>
+</html>

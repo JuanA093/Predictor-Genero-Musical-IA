@@ -1,0 +1,22 @@
+# Entorno virtual
+venv/
+ENV/
+env/
+.venv/
+
+# Archivos y carpetas grandes
+*.h5
+*.pkl
+*.pt
+*.mp3
+*.wav
+*.zip
+*.tar
+*.gz
+
+# Carpetas
+__pycache__/
+*.pyc
+instance/
+uploads/
+static/uploads/
